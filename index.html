@@ -243,6 +243,20 @@ h1{
   .foot{font-size:11px}
 }
 
+/* 背景音乐开关 */
+.bgm{
+  position:fixed;right:16px;bottom:16px;z-index:60;
+  width:46px;height:46px;border-radius:50%;cursor:pointer;
+  display:grid;place-items:center;font-size:20px;line-height:1;
+  background:rgba(9,26,45,.78);backdrop-filter:blur(14px);
+  border:1px solid rgba(143,228,255,.35);color:var(--ice);
+  box-shadow:0 8px 24px rgba(0,0,0,.45);
+  transition:transform .2s,border-color .2s,box-shadow .2s;
+}
+.bgm:hover{transform:translateY(-2px);border-color:var(--blue);box-shadow:0 0 18px rgba(58,160,255,.5)}
+.bgm.on{border-color:var(--gold);color:var(--gold);box-shadow:0 0 18px rgba(255,215,106,.45)}
+.bgm:focus-visible{outline:2px solid var(--ice);outline-offset:3px}
+
 @media (prefers-reduced-motion:reduce){
   body{animation:none}
   h1{animation:none}
@@ -360,6 +374,9 @@ h1{
     <div class="btn b2" data-close="where">知道了</div>
   </div>
 </div>
+
+<button class="bgm" id="bgmBtn" type="button" aria-pressed="false" aria-label="背景音乐开关" title="点一下：放/停背景音乐">🎵</button>
+<audio id="bgm" src="music/ambient.m4a" loop preload="none"></audio>
 
 <noscript><p style="text-align:center;color:#ffd76a">要开 JavaScript 才有白饭账本和戳她的小彩蛋。</p></noscript>
 
@@ -635,6 +652,43 @@ h1{
       pokeCount = 0;
     }
   });
+
+  /* ---------- 背景音乐 ---------- */
+  var bgm = document.getElementById('bgm');
+  var bgmBtn = document.getElementById('bgmBtn');
+  var BGMKEY = 'dafeiyu_bgm';
+  function paintBgm(){
+    if (!bgm || !bgmBtn) return;
+    var on = !bgm.paused;
+    bgmBtn.textContent = on ? '⏸' : '🎵';
+    bgmBtn.classList.toggle('on', on);
+    bgmBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  if (bgm && bgmBtn){
+    bgm.volume = 0.32;
+    bgm.addEventListener('play', paintBgm);
+    bgm.addEventListener('pause', paintBgm);
+    bgm.addEventListener('error', function(){ bgmBtn.title = '音乐没加载出来'; });
+    bgmBtn.addEventListener('click', function(){
+      if (bgm.paused){
+        bgm.play().then(function(){
+          try{ localStorage.setItem(BGMKEY,'on'); }catch(e){}
+          paintBgm();
+          bubbleSay('放点声音，安静听', false);
+        }).catch(function(){
+          bubbleSay('浏览器拦了一下，再点一次按钮', false);
+        });
+      } else {
+        bgm.pause();
+        try{ localStorage.setItem(BGMKEY,'off'); }catch(e){}
+        paintBgm();
+      }
+    });
+    var want = false;
+    try{ want = localStorage.getItem(BGMKEY) === 'on'; }catch(e){}
+    if (want) bgm.play().catch(function(){ paintBgm(); });
+    paintBgm();
+  }
 })();
 </script>
 </body>
