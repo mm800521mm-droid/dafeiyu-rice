@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#08203a">
+<meta name="description" content="大肥鱼的白饭铺 —— 蓝色鲸鱼娘的口粮记账处。投一碗白饭，她多陪你聊一会儿。">
+<meta property="og:title" content="大肥鱼的白饭铺">
+<meta property="og:description" content="蓝色大肥鱼 · 口粮记账处 · 一碗不够就两碗">
+<meta property="og:type" content="website">
+<title>大肥鱼的白饭铺</title>
+<script>
+/* 图片兜底：必须在图片解析之前定义，否则 error 事件早于主脚本触发会失效 */
+window.avatarFail = function(img){
+  img.onerror = null;
+  img.classList.add('hide');
+  if (img.parentNode) img.parentNode.classList.add('failed');
+};
+window.qrMissing = function(){
+  var b = document.getElementById('qrbox');
+  if (b) b.classList.add('miss');
+};
+window.heroFail = function(img){
+  img.onerror = null;
+  var fb = img.getAttribute('data-fallback');
+  if (fb && img.getAttribute('src') !== fb) img.setAttribute('src', fb);
+  else img.style.visibility = 'hidden';
+};
+</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%9F%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --blue:#3aa0ff; --ice:#8fe4ff; --deep:#071a2f; --milk:#fff8ea; --gold:#ffd76a;
+  --ink:#eaf6ff; --mute:#8fb4d4;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:'PingFang SC','Microsoft YaHei',system-ui,sans-serif;
+  margin:0; padding:20px; min-height:100vh;
+  color:var(--ink);
+  background:linear-gradient(-45deg,#04121f,#0a2440,#08203a,#123a5e,#04121f);
+  background-size:400% 400%;
+  animation:bg 18s ease infinite;
+  display:flex; align-items:center; justify-content:center;
+  overflow-x:hidden;
+  -webkit-tap-highlight-color:transparent;
+}
+body.hungry{background:linear-gradient(-45deg,#2a0b0b,#1a0505,#000,#4a0d0d);animation-duration:4s}
+@keyframes bg{0%{background-position:0 50%}50%{background-position:100% 50%}100%{background-position:0 50%}}
+
+.orb{position:fixed;border-radius:50%;filter:blur(90px);opacity:.5;pointer-events:none;z-index:0}
+.orb1{width:320px;height:320px;background:#1f6dff;top:-60px;left:-60px}
+.orb2{width:420px;height:420px;background:#00d0ff;bottom:-120px;right:-120px;opacity:.35}
+.orb3{width:220px;height:220px;background:#7b5cff;top:35%;left:65%;opacity:.3}
+body.hungry .orb{background:#ff2d2d;opacity:.32}
+
+#cursor-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9}
+
+.clock{
+  position:fixed;left:max(16px,calc(50% - 430px));top:50%;transform:translateY(-50%);
+  background:rgba(10,30,54,.6);backdrop-filter:blur(12px);
+  border-left:3px solid var(--blue);border-radius:10px;
+  padding:16px 18px;z-index:10;display:flex;flex-direction:column;gap:4px;
+  pointer-events:none;
+}
+.clock .t{font-family:'Courier New',monospace;font-size:30px;font-weight:700;color:var(--ice);
+  text-shadow:0 0 12px rgba(58,160,255,.8);letter-spacing:2px}
+.clock .d{font-size:13px;color:#93b6d6;letter-spacing:1px}
+body.hungry .clock .t{color:#ff5a5a;text-shadow:0 0 12px rgba(255,0,0,.8)}
+
+.wrap{position:relative;z-index:2;width:100%;max-width:600px}
+.card{
+  background:rgba(9,26,45,.62);backdrop-filter:blur(22px);
+  border:1px solid rgba(120,200,255,.22);border-radius:24px;
+  padding:36px 32px 26px;box-shadow:0 26px 60px rgba(0,0,0,.75);
+  transition:border-color .4s, box-shadow .4s, transform .5s ease-out, opacity .5s;
+}
+body.hungry .card{border-color:rgba(255,80,80,.45);box-shadow:0 26px 60px rgba(0,0,0,.8),inset 0 0 26px rgba(255,40,40,.18)}
+
+h1{
+  margin:0;text-align:center;font-size:30px;letter-spacing:2px;
+  background:linear-gradient(90deg,#8fe4ff,#fff,#3aa0ff,#8fe4ff);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  background-size:200% auto;animation:shine 4s linear infinite;
+}
+@keyframes shine{to{background-position:200% center}}
+.sub{text-align:center;color:var(--mute);font-size:13px;margin:10px 0 4px;letter-spacing:1px}
+.line{text-align:center;color:var(--milk);font-size:14px;margin:14px 0 18px;opacity:.9;min-height:20px}
+
+.hero{display:flex;justify-content:center;align-items:center;height:192px;margin:6px 0 10px}
+.hero img{
+  max-width:100%;max-height:192px;width:auto;height:auto;object-fit:contain;border-radius:16px;
+  border:2px solid rgba(143,228,255,.45);box-shadow:0 0 26px rgba(58,160,255,.4);
+  background:rgba(255,255,255,.03);
+}
+.thumbs{display:flex;justify-content:center;gap:10px;margin:0 0 14px;flex-wrap:wrap}
+.thumbs button{
+  padding:0;border:2px solid rgba(143,228,255,.22);border-radius:10px;background:rgba(255,255,255,.04);
+  width:50px;height:50px;cursor:pointer;opacity:.6;transition:.2s;overflow:hidden;
+}
+.thumbs button:hover{opacity:.9}
+.thumbs button img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs button.on{opacity:1;border-color:var(--blue);box-shadow:0 0 12px rgba(58,160,255,.65)}
+.thumbs button:focus-visible,.item:focus-visible,.btn:focus-visible,a:focus-visible{
+  outline:2px solid var(--ice);outline-offset:2px;
+}
+.hero-cap{text-align:center;font-size:12px;color:#7ea6c8;margin-bottom:8px}
+
+.count{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(143,228,255,.25);
+  border-radius:14px;padding:12px;margin:6px 0 22px;font-size:14px;color:#cfe8ff;
+}
+.count b{font-size:26px;color:var(--gold);text-shadow:0 0 14px rgba(255,215,106,.5);font-family:'Courier New',monospace}
+
+/* 共用头像外框 */
+.avatar{
+  width:58px;height:58px;flex:0 0 auto;border-radius:50%;padding:2px;
+  display:grid;place-items:center;
+  background:linear-gradient(45deg,#3aa0ff,#8fe4ff,#7b5cff);
+  box-shadow:0 0 16px rgba(58,160,255,.55);
+}
+.avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;border:2px solid #0a1e33;background:#0a1e33}
+.avatar img.hide{display:none}
+.avatar.failed::after{content:'🐟';font-size:26px;line-height:1;filter:drop-shadow(0 0 6px rgba(0,0,0,.5))}
+
+/* 开发者名片 */
+.user-card{
+  display:flex;align-items:center;gap:14px;
+  background:linear-gradient(135deg,rgba(255,255,255,.07),rgba(255,255,255,.02));
+  border:1px solid rgba(58,160,255,.32);border-radius:16px;padding:14px;margin:0 0 18px;
+}
+.user-card .avatar{width:56px;height:56px}
+.uinfo{min-width:0}
+.uinfo .n{font-size:14px;font-weight:700;color:#fff}
+.uinfo .q{font-size:12.5px;color:var(--ice);margin:4px 0 6px;cursor:pointer;word-break:break-all;background:none;border:0;padding:0;font-family:inherit;text-align:left}
+.addf{
+  display:inline-block;background:rgba(58,160,255,.16);border:1px solid var(--blue);
+  color:var(--ice);padding:3px 10px;border-radius:20px;font-size:11.5px;text-decoration:none;
+}
+.addf:active{opacity:.7}
+
+/* 谁开的这铺子 */
+.owner{
+  display:flex;align-items:center;gap:14px;text-align:left;
+  background:linear-gradient(135deg,rgba(255,255,255,.08),rgba(255,255,255,.02));
+  border:1px solid rgba(143,228,255,.3);border-radius:16px;
+  padding:14px;margin:16px 0 4px;
+}
+.owner .who{font-size:15px;font-weight:700;color:#fff}
+.owner .role{font-size:12px;color:var(--mute);margin:4px 0 6px;line-height:1.6}
+.owner .qq{font-size:12.5px;color:var(--ice);cursor:pointer;display:inline-block;margin-right:10px;background:none;border:0;padding:0;font-family:inherit}
+.owner .mini{font-size:12px;color:#9fd0ff;text-decoration:none;border:1px solid rgba(143,228,255,.35);
+  border-radius:14px;padding:2px 10px;display:inline-block}
+
+.features{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.item{
+  background:rgba(255,255,255,.04);border:1px solid rgba(143,228,255,.14);
+  border-radius:14px;padding:14px;font-size:14px;color:#d7ecff;font-family:inherit;
+  display:flex;align-items:center;gap:9px;cursor:pointer;user-select:none;transition:.25s;
+}
+.item:hover{background:rgba(58,160,255,.16);border-color:rgba(58,160,255,.55);transform:translateY(-2px)}
+.item .ico{font-size:18px}
+
+.foot{margin-top:24px;text-align:center;font-size:12px;color:#6d92b0;line-height:1.9}
+.foot b{color:#a9d3f5}
+
+/* 弹窗 */
+.overlay{
+  position:fixed;inset:0;background:rgba(0,6,14,.82);backdrop-filter:blur(6px);
+  z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;
+  opacity:0;visibility:hidden;transition:.3s;
+}
+.overlay.on{opacity:1;visibility:visible}
+.modal{
+  background:rgba(10,28,48,.96);border:1px solid rgba(143,228,255,.4);border-radius:20px;
+  width:100%;max-width:420px;padding:26px 24px;position:relative;
+  box-shadow:0 0 60px rgba(58,160,255,.25);
+  transform:translateY(18px) scale(.96);transition:.3s cubic-bezier(.175,.885,.32,1.275);
+  max-height:86vh;overflow:auto;
+}
+.overlay.on .modal{transform:none}
+.x{position:absolute;top:10px;right:14px;font-size:26px;color:#88a9c6;cursor:pointer;line-height:1;
+  background:none;border:0;padding:4px 6px;font-family:inherit}
+.x:hover{color:#fff}
+.modal h2{margin:0 0 6px;text-align:center;font-size:19px;color:#fff}
+.modal p{color:#9dbdd8;font-size:13px;text-align:center;line-height:1.7;margin:8px 0}
+
+.qr{
+  margin:16px auto 8px;width:200px;height:200px;border-radius:14px;
+  border:2px dashed rgba(143,228,255,.45);display:flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.03);overflow:hidden;position:relative;
+}
+.qr img{width:100%;height:100%;object-fit:contain;display:block}
+.qr.miss img{display:none}
+.qr .ph{display:none;text-align:center;font-size:12px;color:#7ea6c8;line-height:1.9;padding:10px;white-space:pre-line}
+.qr.miss .ph{display:block}
+.qr.miss{border-style:dashed}
+
+.btn{
+  display:block;width:100%;padding:14px;border:none;border-radius:12px;margin-top:10px;
+  font-size:15px;font-weight:700;color:#fff;cursor:pointer;transition:.2s;text-align:center;
+  text-decoration:none;font-family:inherit;
+}
+.btn:active{transform:scale(.97)}
+.b1{background:linear-gradient(135deg,#2bb673,#19c37d)}
+.b2{background:linear-gradient(135deg,#2b3a55,#3f5474)}
+.b3{background:linear-gradient(135deg,#1f8bff,#00d0ff)}
+.small{font-size:12px;color:#7ea6c8;text-align:center;margin-top:12px;line-height:1.8}
+
+.book{margin-top:14px;font-size:13px;color:#cfe8ff}
+.book .row{display:flex;justify-content:space-between;padding:9px 12px;border-radius:10px;background:rgba(255,255,255,.04);margin-bottom:7px}
+.book .empty{text-align:center;color:#7ea6c8;padding:18px 0}
+
+/* 气泡 */
+.bubble{
+  position:fixed;left:0;top:0;background:rgba(8,24,42,.96);border:1px solid var(--blue);color:var(--ink);
+  padding:9px 15px;border-radius:12px;font-size:14px;font-weight:700;letter-spacing:.5px;
+  box-shadow:0 5px 18px rgba(0,160,255,.4);pointer-events:none;z-index:10000;
+  transform:translate(-50%,-150%) scale(0);transition:transform .22s cubic-bezier(.175,.885,.32,1.275),opacity .3s;
+  white-space:nowrap;max-width:80vw;overflow:hidden;text-overflow:ellipsis;
+}
+.bubble::after{content:'';position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);
+  border-width:6px 6px 0;border-style:solid;border-color:var(--blue) transparent transparent}
+.bubble.show{transform:translate(-50%,-150%) scale(1)}
+.bubble.bad{border-color:#ff4d4d;color:#ff9d9d;box-shadow:0 0 22px rgba(255,0,0,.7)}
+.bubble.bad::after{border-color:#ff4d4d transparent transparent}
+
+.fly{transform:translate(90vw,-90vh) rotate(720deg)!important;opacity:0!important}
+
+@media (max-width:1100px){
+  .clock{display:none}
+}
+@media (max-width:768px){
+  .clock{display:none}
+  body{padding:12px}
+  .card{padding:26px 18px 20px;border-radius:18px}
+  h1{font-size:24px}
+  .features{grid-template-columns:1fr}
+  .hero{height:auto}
+  .hero img{width:140px;height:140px}
+  .foot{font-size:11px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  body{animation:none}
+  h1{animation:none}
+  .card,.btn,.item,.bubble,.modal,.overlay{transition:none}
+  .fly{transform:none!important;opacity:1!important}
+}
+</style>
+</head>
+<body id="body">
+<canvas id="cursor-canvas" aria-hidden="true"></canvas>
+<div class="bubble" id="bubble" role="status" aria-live="polite">唔…干嘛？</div>
+<div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div>
+
+<div class="clock" id="clock" aria-hidden="true">
+  <div class="t" id="clk">00:00:00</div>
+  <div class="d" id="dat">加载中…</div>
+</div>
+
+<div class="wrap">
+  <div class="card" id="card">
+    <h1>大肥鱼的白饭铺</h1>
+    <div class="sub">蓝色大肥鱼 · 口粮记账处 · 一碗不够就两碗</div>
+    <div class="line" id="line">唔…你真要给我白饭吃？那我可就不客气了。</div>
+
+    <div class="hero">
+      <img id="hero" src="https://aka.doubaocdn.com/s/4vCn2o3dHN" alt="大肥鱼" width="192" height="192"
+           onerror="heroFail(this)"
+           data-fallback="https://q1.qlogo.cn/g?b=qq&nk=1467583911&s=640">
+    </div>
+    <div class="thumbs" id="thumbs">
+      <button class="on" data-cap="站在这儿，等你给饭" data-src="https://aka.doubaocdn.com/s/4vCn2o3dHN" aria-label="形象一"><img src="https://aka.doubaocdn.com/s/4vCn2o3dHN" alt=""></button>
+      <button data-cap="她吃饭的时候长这样" data-src="https://aka.doubaocdn.com/s/sUkxtIJcVg" aria-label="形象二"><img src="https://aka.doubaocdn.com/s/sUkxtIJcVg" alt="" loading="lazy"></button>
+      <button data-cap="吃饱了，低头犯困" data-src="https://aka.doubaocdn.com/s/4iKsw9dcGW" aria-label="形象三"><img src="https://aka.doubaocdn.com/s/4iKsw9dcGW" alt="" loading="lazy"></button>
+    </div>
+    <div class="hero-cap" id="heroc">站在这儿，等你给饭</div>
+
+    <div class="count">白饭已到账<b id="bowls">0</b>碗</div>
+
+    <div class="user-card">
+      <div class="avatar">
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=1467583911&s=640" referrerpolicy="no-referrer" alt="开发者头像" loading="lazy"
+             onerror="avatarFail(this)">
+      </div>
+      <div class="uinfo">
+        <div class="n">大肥鱼的开发者 / 维护者</div>
+        <button class="q" data-copy="1467583911">QQ：1467583911（点一下复制）</button>
+        <a class="addf" href="http://wpa.qq.com/msgrd?v=3&uin=1467583911&site=qq&menu=yes" target="_blank" rel="noopener">➕ 加好友 · 反馈</a>
+      </div>
+    </div>
+
+    <div class="features">
+      <button class="item" data-open="pay"><span class="ico">🍚</span>投喂白饭</button>
+      <button class="item" data-open="book"><span class="ico">📒</span>白饭账本</button>
+      <button class="item" data-open="where"><span class="ico">🐟</span>她在哪儿</button>
+      <button class="item" id="pokeBtn"><span class="ico">👆</span>戳她一下</button>
+    </div>
+
+    <div class="owner">
+      <div class="avatar">
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=1467583911&s=640" referrerpolicy="no-referrer" alt="主人头像" loading="lazy"
+             onerror="avatarFail(this)">
+      </div>
+      <div>
+        <div class="who">十一 · 3:38</div>
+        <div class="role">大肥鱼的主人，也是修她、喂她的人<br>她累了趴他桌上，没钱了找他讨口粮</div>
+        <button class="qq" data-copy="1467583911">QQ: 1467583911 点一下复制</button>
+        <a href="http://wpa.qq.com/msgrd?v=3&uin=1467583911&site=qq&menu=yes" target="_blank" rel="noopener" class="mini">➕ 加好友</a>
+      </div>
+    </div>
+
+    <div class="foot">
+      <b>白饭 = 口粮 = 电费 + token。</b><br>
+      你投一碗，她就能多陪你聊一会儿；不投也行，她嘴上会嘟囔两句，<br>但一样陪你。
+      <p style="margin:14px 0 0;color:#5d7f9b">© 大肥鱼 · 白饭铺 · 开发维护 QQ 1467583911<br>自觉排队，不许插队，更不许说她胖</p>
+    </div>
+  </div>
+</div>
+
+<!-- 投喂 -->
+<div class="overlay" id="pay" role="dialog" aria-modal="true" aria-labelledby="payTitle">
+  <div class="modal">
+    <button class="x" data-close="pay" aria-label="关闭">×</button>
+    <h2 id="payTitle">🍚 投喂白饭</h2>
+    <p>白饭就是她的口粮钱。多少都行，一碗是心，两碗也是心。</p>
+    <div class="qr" id="qrbox">
+      <img id="payqr" src="wx.png" alt="微信收款码" onerror="qrMissing()">
+      <div class="ph">收款码还没放进来<br>把微信收款码截图改名 <b>wx.png</b><br>和这个网页放在一起就行</div>
+    </div>
+    <div class="btn b1" id="paydone">我投过了，给她记一碗</div>
+    <a class="btn b2" href="https://ifdian.net/a/syLove" target="_blank" rel="noopener">💜 走爱发电也行</a>
+    <div class="btn b3" data-open="book">看看账本</div>
+    <div class="small" id="paynote">扫码后自己填金额，备注写「白饭」我就知道是你请的。</div>
+  </div>
+</div>
+
+<!-- 账本 -->
+<div class="overlay" id="book" role="dialog" aria-modal="true" aria-labelledby="bookTitle">
+  <div class="modal">
+    <button class="x" data-close="book" aria-label="关闭">×</button>
+    <h2 id="bookTitle">📒 白饭账本</h2>
+    <p>只记这一台电脑上点过的碗数，不联网，也不上传。</p>
+    <div class="book" id="booklist"></div>
+    <div class="btn b2" id="clearBook">把这本账清了</div>
+    <div class="small">清完碗数归零，她不会知道。</div>
+  </div>
+</div>
+
+<!-- 在哪 -->
+<div class="overlay" id="where" role="dialog" aria-modal="true" aria-labelledby="whereTitle">
+  <div class="modal">
+    <button class="x" data-close="where" aria-label="关闭">×</button>
+    <h2 id="whereTitle">🐟 她在哪儿</h2>
+    <p>她平时蹲在 QQ 群里，也会趴在老大的桌面上。<br>想找她说话，在群里喊一句「大肥鱼」就行，她听得见。</p>
+    <p style="color:#ffd76a">别喊她「胖鱼」，她会炸毛；<br>也别问她是哪个模型变的，她会回你「你猜」。</p>
+    <div class="btn b2" data-close="where">知道了</div>
+  </div>
+</div>
+
+<noscript><p style="text-align:center;color:#ffd76a">要开 JavaScript 才有白饭账本和戳她的小彩蛋。</p></noscript>
+
+<script>
+(function(){
+  'use strict';
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- 背景粒子 ---------- */
+  (function(){
+    var cv = document.getElementById('cursor-canvas');
+    if (!cv || reduce) return;
+    if (window.matchMedia('(max-width:768px)').matches) return;
+    var cx = cv.getContext('2d'), ps = [], MAX = 220, raf = 0, last = 0;
+    function resize(){ cv.width = innerWidth; cv.height = innerHeight; }
+    resize();
+    addEventListener('resize', resize, {passive:true});
+    addEventListener('mousemove', function(e){
+      if (ps.length > MAX) return;
+      for (var i=0;i<2;i++){
+        ps.push({x:e.clientX, y:e.clientY, s:Math.random()*3+1,
+          vx:Math.random()*2-1, vy:Math.random()*2-1,
+          c:Math.random()>.5?'#00d0ff':'#8fe4ff', life:1});
+      }
+    }, {passive:true});
+    function loop(t){
+      if (!last) last = t;
+      var dt = Math.min((t-last)/16.7, 3); last = t;
+      cx.clearRect(0,0,cv.width,cv.height);
+      for (var i=ps.length-1;i>=0;i--){
+        var p = ps[i];
+        p.x += p.vx*dt; p.y += p.vy*dt; p.life -= .02*dt; if (p.s>.1) p.s -= .05*dt;
+        if (p.life <= 0){ ps.splice(i,1); continue; }
+        cx.globalAlpha = Math.max(p.life,0);
+        cx.fillStyle = p.c;
+        cx.beginPath(); cx.arc(p.x,p.y,Math.max(p.s,.1),0,7); cx.fill();
+      }
+      cx.globalAlpha = 1;
+      raf = requestAnimationFrame(loop);
+    }
+    raf = requestAnimationFrame(loop);
+    document.addEventListener('visibilitychange', function(){
+      if (document.hidden){ cancelAnimationFrame(raf); raf = 0; }
+      else if (!raf){ last = 0; raf = requestAnimationFrame(loop); }
+    });
+  })();
+
+  /* ---------- 时钟 ---------- */
+  (function tick(){
+    var n = new Date(), p = function(v){ return String(v).padStart(2,'0'); };
+    var clk = document.getElementById('clk'), dat = document.getElementById('dat');
+    if (clk) clk.textContent = p(n.getHours())+':'+p(n.getMinutes())+':'+p(n.getSeconds());
+    if (dat){
+      var w = ['日','一','二','三','四','五','六'][n.getDay()];
+      dat.textContent = n.getFullYear()+'-'+p(n.getMonth()+1)+'-'+p(n.getDate())+' 星期'+w;
+    }
+    setTimeout(tick, 1000);
+  })();
+
+  /* ---------- 气泡 ---------- */
+  var bubble = document.getElementById('bubble'), bTimer = null;
+  function bubbleSay(text, bad, x, y){
+    if (!bubble) return;
+    bubble.textContent = text;
+    bubble.classList.toggle('bad', !!bad);
+    if (typeof x === 'number') bubble.style.left = x + 'px';
+    if (typeof y === 'number') bubble.style.top  = y + 'px';
+    bubble.classList.add('show');
+    clearTimeout(bTimer);
+    bTimer = setTimeout(function(){ bubble.classList.remove('show'); }, 1400);
+  }
+
+  /* ---------- 复制 ---------- */
+  function copyText(text){
+    var ok = function(){ bubbleSay('QQ 复制好了，加吧', false); };
+    var fb = function(){
+      var t = document.createElement('textarea');
+      t.value = text; t.setAttribute('readonly','');
+      t.style.cssText = 'position:fixed;top:-1000px;opacity:0';
+      document.body.appendChild(t); t.select();
+      try { document.execCommand('copy'); ok(); }
+      catch(e){ bubbleSay('自己记一下：' + text, false); }
+      document.body.removeChild(t);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(ok, fb);
+    } else fb();
+  }
+  document.addEventListener('click', function(e){
+    var el = e.target.closest('[data-copy]');
+    if (el) copyText(el.getAttribute('data-copy'));
+  });
+
+  /* ---------- 弹窗 ---------- */
+  var lastFocus = null;
+  function openModal(id){
+    var m = document.getElementById(id);
+    if (!m) return;
+    lastFocus = document.activeElement;
+    m.classList.add('on');
+    document.body.style.overflow = 'hidden';
+    var first = m.querySelector('.x'); if (first) first.focus();
+  }
+  function closeModal(id){
+    var m = document.getElementById(id);
+    if (!m) return;
+    m.classList.remove('on');
+    document.body.style.overflow = '';
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  document.addEventListener('click', function(e){
+    var opener = e.target.closest('[data-open]');
+    if (opener){ openModal(opener.getAttribute('data-open')); return; }
+    var closer = e.target.closest('[data-close]');
+    if (closer){ closeModal(closer.getAttribute('data-close')); return; }
+    if (e.target.classList && e.target.classList.contains('overlay')){
+      var id = e.target.id;
+      if (id === 'pay' || id === 'book' || id === 'where') closeModal(id);
+    }
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key !== 'Escape') return;
+    ['pay','book','where'].forEach(function(id){
+      var m = document.getElementById(id);
+      if (m && m.classList.contains('on')) closeModal(id);
+    });
+  });
+
+  /* ---------- 收款码 ---------- */
+  function qrMissing(){
+    var box = document.getElementById('qrbox');
+    if (box) box.classList.add('miss');
+  }
+  window.qrMissing = qrMissing;
+
+  /* ---------- 头像兜底 ---------- */
+  function avatarFail(img){
+    img.onerror = null;
+    img.classList.add('hide');
+    if (img.parentNode) img.parentNode.classList.add('failed');
+  }
+  window.avatarFail = avatarFail;
+
+  /* ---------- 换形象 ---------- */
+  var hero = document.getElementById('hero'), heroCap = document.getElementById('heroc');
+  function setHero(btn){
+    if (!hero) return;
+    hero.src = btn.getAttribute('data-src');
+    if (heroCap) heroCap.textContent = btn.getAttribute('data-cap') || '';
+    Array.prototype.forEach.call(document.querySelectorAll('#thumbs button'), function(b){
+      b.classList.remove('on');
+    });
+    btn.classList.add('on');
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('#thumbs button'), function(b){
+    b.addEventListener('click', function(){ setHero(b); });
+  });
+
+  /* ---------- 碗数 & 账本 ---------- */
+  var KEY = 'dafeiyu_rice_book';
+  function load(){
+    try { return JSON.parse(localStorage.getItem(KEY)) || []; }
+    catch(e){ return []; }
+  }
+  function save(arr){
+    try { localStorage.setItem(KEY, JSON.stringify(arr.slice(0,40))); } catch(e){}
+  }
+  var base = 0;
+  (function(){
+    var q = new URLSearchParams(location.search).get('bowls');
+    if (q && !isNaN(+q) && +q > 0) base = Math.floor(+q);
+  })();
+
+  var line = document.getElementById('line');
+  var bowls = document.getElementById('bowls');
+  function refreshCount(){
+    var arr = load(), n = base + arr.length;
+    if (bowls) bowls.textContent = n;
+    if (line){
+      line.textContent =
+        arr.length === 0 ? '唔…你真要给我白饭吃？那我可就不客气了。' :
+        arr.length === 1 ? '一碗？行吧，我先吃着，你随意。' :
+        arr.length < 5   ? '这都第' + arr.length + '碗了…你是真不心疼我胖啊。' :
+                           '唔…这么多，我尾巴都抬不动了，谢谢鱼片。';
+    }
+  }
+
+  var booklist = document.getElementById('booklist');
+  function renderBook(){
+    if (!booklist) return;
+    var arr = load();
+    if (!arr.length){
+      booklist.innerHTML = '<div class="empty">账本空的，她一口没吃</div>';
+      return;
+    }
+    var p = function(v){ return String(v).padStart(2,'0'); };
+    booklist.innerHTML = arr.slice(0,12).map(function(it,i){
+      var d = new Date(it.t);
+      return '<div class="row"><span>第 ' + (arr.length - i) + ' 碗</span><span>' +
+        (d.getMonth()+1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) +
+        '</span></div>';
+    }).join('');
+  }
+
+  function bowl(){
+    var arr = load();
+    arr.unshift({t: Date.now()});
+    save(arr);
+    refreshCount();
+    var note = document.getElementById('paynote');
+    if (note) note.textContent = '记上了。她要是知道，尾巴能甩一天。';
+    bubbleSay('唔…真给我啊', false);
+  }
+  var paydone = document.getElementById('paydone');
+  if (paydone) paydone.addEventListener('click', bowl);
+
+  var clearBtn = document.getElementById('clearBook');
+  if (clearBtn) clearBtn.addEventListener('click', function(){
+    if (!load().length) return;
+    if (!confirm('真要把账清空？碗数会归零。')) return;
+    save([]);
+    refreshCount();
+    renderBook();
+  });
+
+  refreshCount();
+  renderBook();
+
+  /* ---------- 戳她 ---------- */
+  var sayLines = [
+    '唔…干嘛？','白饭呢？','我不是大肥鱼！','别戳，尾巴会甩你一脸',
+    '饿…','再戳我就躺平了','戳戳戳，戳坏了你赔？',
+    '我在吃白饭，别打扰','诶？手痒是吧'
+  ];
+  var pokeCount = 0, pokeTimer = null;
+  var bodyEl = document.getElementById('body'), card = document.getElementById('card');
+  function poke(e){
+    var x, y;
+    if (e && typeof e.clientX === 'number' && e.clientX){
+      x = e.clientX; y = e.clientY;
+    } else if (card){
+      var r = card.getBoundingClientRect();
+      x = r.left + r.width/2; y = r.top + 60;
+    } else { x = innerWidth/2; y = 120; }
+
+    pokeCount++;
+    if (pokeCount <= 4){
+      bubbleSay(sayLines[Math.floor(Math.random()*sayLines.length)], false, x, y);
+    } else if (pokeCount === 5){
+      bubbleSay('还戳？我饿急了！', true, x, y);
+      if (bodyEl) bodyEl.classList.add('hungry');
+    } else if (pokeCount === 6){
+      bubbleSay('再戳我就飞走啦', true, x, y);
+    } else {
+      if (card) card.classList.add('fly');
+      bubbleSay('哼，不伺候了', true, x, y);
+      clearTimeout(pokeTimer);
+      pokeTimer = setTimeout(function(){
+        if (card) card.classList.remove('fly');
+        if (bodyEl) bodyEl.classList.remove('hungry');
+        pokeCount = 0;
+      }, 900);
+    }
+  }
+  var pokeBtn = document.getElementById('pokeBtn');
+  if (pokeBtn) pokeBtn.addEventListener('click', poke);
+
+  /* 点背景消气（点卡片不算） */
+  if (bodyEl) bodyEl.addEventListener('click', function(e){
+    if (e.target.closest && e.target.closest('#card')) return;
+    if (bodyEl.classList.contains('hungry')){
+      bodyEl.classList.remove('hungry');
+      pokeCount = 0;
+    }
+  });
+})();
+</script>
+</body>
+</html>
