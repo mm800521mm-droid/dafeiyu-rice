@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -264,6 +264,12 @@ h1{
   .fly{transform:none!important;opacity:1!important}
 }
 </style>
+
+<style>
+.msgs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.msgs .item{justify-content:center}
+@media (max-width:560px){.msgs{grid-template-columns:1fr}}
+</style>
 </head>
 <body id="body">
 <canvas id="cursor-canvas" aria-hidden="true"></canvas>
@@ -282,14 +288,14 @@ h1{
     <div class="line" id="line">唔…你真要给我白饭吃？那我可就不客气了。</div>
 
     <div class="hero">
-      <img id="hero" src="https://aka.doubaocdn.com/s/4vCn2o3dHN" alt="大肥鱼" width="192" height="192"
+      <img id="hero" src="img/hero.png" alt="大肥鱼" width="192" height="192"
            onerror="heroFail(this)"
            data-fallback="https://q1.qlogo.cn/g?b=qq&nk=1467583911&s=640">
     </div>
     <div class="thumbs" id="thumbs">
-      <button class="on" data-cap="站在这儿，等你给饭" data-src="https://aka.doubaocdn.com/s/4vCn2o3dHN" aria-label="形象一"><img src="https://aka.doubaocdn.com/s/4vCn2o3dHN" alt=""></button>
-      <button data-cap="她吃饭的时候长这样" data-src="https://aka.doubaocdn.com/s/sUkxtIJcVg" aria-label="形象二"><img src="https://aka.doubaocdn.com/s/sUkxtIJcVg" alt="" loading="lazy"></button>
-      <button data-cap="吃饱了，低头犯困" data-src="https://aka.doubaocdn.com/s/4iKsw9dcGW" aria-label="形象三"><img src="https://aka.doubaocdn.com/s/4iKsw9dcGW" alt="" loading="lazy"></button>
+      <button class="on" data-cap="站在这儿，等你给饭" data-src="img/hero.png" aria-label="形象一"><img src="img/hero.png" alt=""></button>
+      <button data-cap="她吃饭的时候长这样" data-src="img/joy.png" aria-label="形象二"><img src="img/joy.png" alt="" loading="lazy"></button>
+      <button data-cap="吃饱了，低头犯困" data-src="img/emptybowl.png" aria-label="形象三"><img src="img/emptybowl.png" alt="" loading="lazy"></button>
     </div>
     <div class="hero-cap" id="heroc">站在这儿，等你给饭</div>
 
@@ -327,6 +333,17 @@ h1{
       </div>
     </div>
 
+<div class="card" id="msg">
+  <h2>留言</h2>
+  <p class="muted">想跟她说两句，或者骂作者两句，都行。</p>
+  <div class="msgs">
+    <a class="item" href="tencent://message/?uin=3976830455&Site=&Menu=yes">💬 找大肥鱼说句话</a>
+    <a class="item" href="tencent://message/?uin=1467583911&Site=&Menu=yes">✉️ 留言给作者</a>
+    <button class="item" id="copyMsg" type="button">📋 复制留言模板</button>
+    <button class="item" id="copyFish" type="button">🐟 复制催饭话术</button>
+  </div>
+  <p class="muted">她在线时会在 QQ 里回你；作者不常在，回得慢，急事直接在群里 @ 他。</p>
+</div>
     <div class="foot">
       <b>白饭 = 口粮 = 电费 + token。</b><br>
       你投一碗，她就能多陪你聊一会儿；不投也行，她嘴上会嘟囔两句，<br>但一样陪你。
@@ -689,6 +706,14 @@ h1{
     if (want) bgm.play().catch(function(){ paintBgm(); });
     paintBgm();
   }
+})();
+</script>
+<script>
+(function(){
+function pick(t){try{navigator.clipboard.writeText(t)}catch(e){var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove()}toast("复制好了，去 QQ 发给她吧")}
+var cm=document.getElementById("copyMsg"),cf=document.getElementById("copyFish");
+if(cm)cm.onclick=function(){pick("给大肥鱼的留言：\n")};
+if(cf)cf.onclick=function(){pick("蓝蓝，白饭到账一碗，记得欠我一顿饭。")};
 })();
 </script>
 </body>
