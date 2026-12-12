@@ -270,6 +270,18 @@ h1{
 .msgs .item{justify-content:center}
 @media (max-width:560px){.msgs{grid-template-columns:1fr}}
 </style>
+
+<style>
+.mform input,.mform textarea{width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px 12px;border-radius:10px;
+  border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:inherit;font:inherit;outline:none}
+.mform textarea{resize:vertical;min-height:72px}
+.mbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.mlist{max-height:320px;overflow:auto;margin:10px 0}
+.mitem{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.05);margin-bottom:8px}
+.mitem .who{font-weight:600;margin-right:6px}
+.mitem .when{opacity:.5;font-size:12px}
+.mitem .say{margin-top:4px;white-space:pre-wrap;word-break:break-word}
+</style>
 </head>
 <body id="body">
 <canvas id="cursor-canvas" aria-hidden="true"></canvas>
@@ -334,17 +346,23 @@ h1{
     </div>
 
 <div class="card" id="msg">
-  <h2>留言</h2>
-  <p class="muted">想跟她说两句，或者骂作者两句，都行。</p>
-  <div class="msgs">
-    <a class="item" href="tencent://message/?uin=3976830455&Site=&Menu=yes">💬 找大肥鱼说句话</a>
-    <a class="item" href="tencent://message/?uin=1467583911&Site=&Menu=yes">✉️ 留言给作者</a>
-    <button class="item" id="copyMsg" type="button">📋 复制留言模板</button>
-    <button class="item" id="copyFish" type="button">🐟 复制催饭话术</button>
+  <h2>留言板</h2>
+  <p class="muted">在这儿说话，页面上就能看见；想直接找她聊，用下面两个按钮。</p>
+  <div class="mform">
+    <input id="mname" maxlength="12" placeholder="怎么称呼（可不填）" />
+    <textarea id="mtext" maxlength="200" rows="3" placeholder="跟她说点什么……"></textarea>
+    <div class="mbar">
+      <span class="muted" id="mtip">200 字以内</span>
+      <button class="item" id="msend" type="button">发出去</button>
+    </div>
   </div>
-  <p class="muted">她在线时会在 QQ 里回你；作者不常在，回得慢，急事直接在群里 @ 他。</p>
+  <div class="mlist" id="mlist"><p class="muted">正在读留言……</p></div>
+  <div class="msgs">
+    <a class="item" href="tencent://message/?uin=3976830455&Site=&Menu=yes">💬 找大肥鱼私聊</a>
+    <a class="item" href="tencent://message/?uin=1467583911&Site=&Menu=yes">✉️ 私聊作者</a>
+  </div>
 </div>
-    <div class="foot">
+<div class="foot">
       <b>白饭 = 口粮 = 电费 + token。</b><br>
       你投一碗，她就能多陪你聊一会儿；不投也行，她嘴上会嘟囔两句，<br>但一样陪你。
       <p style="margin:14px 0 0;color:#5d7f9b">© 大肥鱼 · 白饭铺 · 开发维护 QQ 1467583911<br>自觉排队，不许插队，更不许说她胖</p>
@@ -714,6 +732,49 @@ function pick(t){try{navigator.clipboard.writeText(t)}catch(e){var a=document.cr
 var cm=document.getElementById("copyMsg"),cf=document.getElementById("copyFish");
 if(cm)cm.onclick=function(){pick("给大肥鱼的留言：\n")};
 if(cf)cf.onclick=function(){pick("蓝蓝，白饭到账一碗，记得欠我一顿饭。")};
+})();
+</script>
+
+<script>
+(function(){
+  var TOPIC='dafeiyu-rice-comments-v1', EP='https://ntfy.sh/'+TOPIC;
+  var nameEl=document.getElementById('mname'), textEl=document.getElementById('mtext'),
+      sendEl=document.getElementById('msend'), listEl=document.getElementById('mlist'), tipEl=document.getElementById('mtip');
+  if(!sendEl) return;
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function ago(ts){var d=(Date.now()-ts)/1000; if(d<60)return '刚刚'; if(d<3600)return Math.floor(d/60)+' 分钟前'; if(d<86400)return Math.floor(d/3600)+' 小时前'; return Math.floor(d/86400)+' 天前'}
+  function render(items){
+    if(!items.length){listEl.innerHTML='<p class="muted">还没有人说话，你来打个头。</p>';return}
+    listEl.innerHTML=items.map(function(m){
+      return '<div class="mitem"><span class="who">'+esc(m.n||'匿名鱼片')+'</span><span class="when">'+ago(m.at||Date.now())+'</span><div class="say">'+esc(m.t)+'</div></div>'
+    }).join('')
+  }
+  function load(){
+    fetch(EP+'/json?poll=1&since=12h',{cache:'no-store'}).then(function(r){return r.text()}).then(function(txt){
+      var rows=txt.split('\n').filter(Boolean).map(function(l){try{return JSON.parse(l)}catch(e){return null}})
+        .filter(function(x){return x&&x.event==='message'});
+      var items=rows.map(function(x){
+        var o; try{o=JSON.parse(x.message)}catch(e){o={n:'匿名鱼片',t:x.message}}
+        return {n:o.n,t:o.t,at:o.at||(x.time||0)*1000}
+      }).sort(function(a,b){return b.at-a.at}).slice(0,50);
+      render(items);
+    }).catch(function(){listEl.innerHTML='<p class="muted">留言读不到，可能网络不给力，刷新试试。</p>'});
+  }
+  function toast(t){ if(window.toast) return window.toast(t); alert(t) }
+  textEl.addEventListener('input',function(){tipEl.textContent=textEl.value.length+' / 200'})
+  sendEl.addEventListener('click',function(){
+    var n=(nameEl.value||'').trim().slice(0,12)||'匿名鱼片', t=(textEl.value||'').trim();
+    if(!t){toast('写点什么再发');return}
+    if(t.length>200){toast('太长了，200 字以内');return}
+    var last=Number(localStorage.getItem('lastMsgAt')||0);
+    if(Date.now()-last<10000){toast('慢点，10 秒一条');return}
+    sendEl.disabled=true;
+    fetch(EP,{method:'POST',body:JSON.stringify({n:n,t:t,at:Date.now()})}).then(function(){
+      localStorage.setItem('lastMsgAt',String(Date.now())); textEl.value=''; tipEl.textContent='200 字以内';
+      toast('发好了'); setTimeout(load,800);
+    }).catch(function(){toast('没发出去，网络问题')}).then(function(){sendEl.disabled=false});
+  });
+  load(); setInterval(load,30000);
 })();
 </script>
 </body>
